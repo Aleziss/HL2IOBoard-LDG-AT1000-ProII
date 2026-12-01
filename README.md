@@ -251,7 +251,7 @@ No amplifier needs to be connected to the HL2 EXTTR RCA jack.
 **Equipment:** OWON HDS272S oscilloscope, probes 10X.
 Measurements are taken on **J4**: it is driven by the same GPIOs as J6 (same timing within a few microseconds), but it is a real 5V output (0V idle, +5V active), so it can be probed without any amplifier connected.
 
-**Sequencer** (CH1 [BLU] = J4 pin 5 final amplifier, CH2 [YEL] = J4 pin 7 driver amplifier, 1 ms/div):
+**Sequencer** (CH1 [YEL] = J4 pin 5 final amplifier, CH2 [BLU] = J4 pin 7 driver amplifier, 1 ms/div):
 
 * RX → TX: Out5 is keyed, Out7 follows about 10 ms later.
 
@@ -271,7 +271,7 @@ Measurements are taken on **J4**: it is driven by the same GPIOs as J6 (same tim
 
 
 
-**Final amplifier keying vs RF** (HL2 at 1-5 W into a dummy load, no amplifier in the RF path; CH1 = J4 pin 5 (blue), CH2 = RF from ANT on AM carrier (yellow), 50ms/div):
+**Final amplifier keying vs RF** (HL2 at 1-5 W into a dummy load, no amplifier in the RF path; CH1 [YEL] = J4 pin 5, CH2 [BLU] = RF from ANT on AM carrier, 50ms/div):
 
 |Mode|RF Delay|TX Filter|RX → TX: final amp keyed → RF start|TX → RX: RF end → final amp released|
 |-|-|-|-|-|
