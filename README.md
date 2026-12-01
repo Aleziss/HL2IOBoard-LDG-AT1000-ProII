@@ -251,15 +251,27 @@ No amplifier needs to be connected to the HL2 EXTTR RCA jack.
 **Equipment:** OWON HDS272S oscilloscope, probes 10X.
 Measurements are taken on **J4**: it is driven by the same GPIOs as J6 (same timing within a few microseconds), but it is a real 5V output (0V idle, +5V active), so it can be probed without any amplifier connected.
 
-**Sequencer** (CH1 = J4 pin 5 final amplifier, CH2 = J4 pin 7 driver, 1 ms/div):
+**Sequencer** (CH1 [BLU] = J4 pin 5 final amplifier, CH2 [YEL] = J4 pin 7 driver amplifier, 1 ms/div):
 
 * RX → TX: Out5 is keyed, Out7 follows about 10 ms later.
+
+<p align="center">
+  <img src="./assets/20261130_160038_rx_tx.jpg" width="800"><br>
+  <em>RX → TX: final amplifier keyed (yellow) → driver amplifier keyed (blue) 10ms after</em>
+</p>
+  
+
+
 * TX → RX: Out7 is released, Out5 follows about 10 ms later.
 
-![](./assets/scope_sequencer_tx.png)
-![](./assets/scope_sequencer_rx.png)
+<p align="center">
+  <img src="./assets/20261130_160231_tx_rx.jpg" width="800"><br>
+  <em>RX → TX: final amplifier keyed (yellow) → driver amplifier keyed (blue) 10ms after</em>
+</p>
 
-**Final amplifier keying vs RF** (HL2 at 1-5 W into a dummy load, no amplifier in the RF path; CH1 = J4 pin 5, CH2 = RF):
+
+
+**Final amplifier keying vs RF** (HL2 at 1-5 W into a dummy load, no amplifier in the RF path; CH1 = J4 pin 5 (blue), CH2 = RF from ANT on AM carrier (yellow), 50ms/div):
 
 |Mode|RF Delay|TX Filter|RX → TX: final amp keyed → RF start|TX → RX: RF end → final amp released|
 |-|-|-|-|-|
@@ -268,8 +280,10 @@ Measurements are taken on **J4**: it is driven by the same GPIOs as J6 (same tim
 |MOX AM|10 ms|Linear Phase 4096|≈ 120 ms|≈ 125 ms|
 |MOX AM|0 ms|Low Latency|≈ 100 ms|—|
 
-![](./assets/scope_rf_tx.png)
-![](./assets/scope_rf_rx.png)
+<p align="center">
+  <img src="./assets/20261130_172444_tx_rf.jpg" width="800"><br>
+  <em>RX → TX: final amplifier keyed (yellow) → RF start (blue) ~100ms after</em>
+</p>
 
 * RF Delay only changes the **start** of the transmission, not the end.
 * Most of the delay (about 100 ms) comes from Thetis buffers, the transport to the HL2 and the HL2 TX Latency, not from the RF Delay or the filter type.
@@ -358,7 +372,7 @@ protecting both the LDG tuner and the final amplifier from high SWR or over powe
 
 ### IO board wiring example (VA2CST)
 
-![](./assets/20260528_234935.jpg)
+![](./assets/20261130_162309s.jpg)
 
 Using 2.54mm male and female pin headers,
 
