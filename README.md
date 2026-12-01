@@ -253,22 +253,17 @@ Measurements are taken on **J4**: it is driven by the same GPIOs as J6 (same tim
 
 **Sequencer** (CH1 [YEL] = J4 pin 5 final amplifier, CH2 [BLU] = J4 pin 7 driver amplifier, 1 ms/div):
 
-* RX → TX: Out5 is keyed, Out7 follows about 10 ms later.
 
 <p align="center">
   <img src="./assets/20261130_160038_rx_tx.jpg" width="640"><br>
-  <em>RX → TX: final amplifier keyed (yellow) → driver amplifier keyed (blue) 10ms after</em>
+  <em>RX → TX: Final amplifier keyed (yellow) → Driver amplifier keyed (blue) 10ms after</em>
 </p>
-  
 
-
-* TX → RX: Out7 is released, Out5 follows about 10 ms later.
 
 <p align="center">
   <img src="./assets/20261130_160231_tx_rx.jpg" width="640"><br>
   <em>TX → RX: driver amplifier unkeyed (blue) → final amplifier unkeyed (yellow) 10ms after</em>
 </p>
-
 
 
 **Final amplifier keying vs RF** (HL2 at 1-5 W into a dummy load, no amplifier in the RF path; CH1 [YEL] = J4 pin 5, CH2 [BLU] = RF from ANT on AM carrier, 50ms/div):
