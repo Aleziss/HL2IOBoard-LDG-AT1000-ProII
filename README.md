@@ -256,7 +256,7 @@ Measurements are taken on **J4**: it is driven by the same GPIOs as J6 (same tim
 * RX → TX: Out5 is keyed, Out7 follows about 10 ms later.
 
 <p align="center">
-  <img src="./assets/20261130_160038_rx_tx.jpg" width="800"><br>
+  <img src="./assets/20261130_160038_rx_tx.jpg" width="640"><br>
   <em>RX → TX: final amplifier keyed (yellow) → driver amplifier keyed (blue) 10ms after</em>
 </p>
   
@@ -265,7 +265,7 @@ Measurements are taken on **J4**: it is driven by the same GPIOs as J6 (same tim
 * TX → RX: Out7 is released, Out5 follows about 10 ms later.
 
 <p align="center">
-  <img src="./assets/20261130_160231_tx_rx.jpg" width="800"><br>
+  <img src="./assets/20261130_160231_tx_rx.jpg" width="640"><br>
   <em>TX → RX: driver amplifier unkeyed (blue) → final amplifier un keyed (yellow) 10ms after</em>
 </p>
 
@@ -281,7 +281,7 @@ Measurements are taken on **J4**: it is driven by the same GPIOs as J6 (same tim
 |MOX AM|0 ms|Low Latency|≈ 100 ms|—|
 
 <p align="center">
-  <img src="./assets/20261130_172444_tx_rf.jpg" width="800"><br>
+  <img src="./assets/20261130_172444_tx_rf.jpg" width="640"><br>
   <em>RX → TX: final amplifier keyed (yellow) → RF start (blue) ~100ms after</em>
 </p>
 
