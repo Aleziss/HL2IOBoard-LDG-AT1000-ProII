@@ -7,6 +7,7 @@
 //	 Changes: Added Yaesu 4-bit binary-coded decimal signal (Data A, B, C, D) BCD band data on J4/6 Out1-4
 //	 BCD band decoding logic inspired by Dalton Williams (W5EIM) is used with original N2ADR logic control.
 //	 Changes: Added RF Input mode control via J8 In5 (GPIO06_In5) for ALT RX (J9) and Pure Signal (J10)
+//	 Changes: Added amplifier T/R sequencer - final amplifier on J6 Out5, driver amplifier on J6 Out7
 //
 // This firmware outputs the FT817 band voltage on J4 out8, controls the LDG AT-1000 Pro II
 // antenna tuner via modified Icom AH-4 protocol, controls an external amplifier on J6 Out5,
@@ -19,6 +20,14 @@
 uint8_t firmware_version_major = 1;
 uint8_t firmware_version_minor = 3;
 
+// Amplifier T/R sequencer timing in milliseconds
+// Key-down: final amplifier (Out5) is keyed first, driver amplifier (Out7) is keyed DRIVER_KEY_DELAY_MS later.
+// Key-up: driver amplifier (Out7) is released first, final amplifier (Out5) is released FINAL_RELEASE_DELAY_MS later.
+// WARNING: DRIVER_KEY_DELAY_MS must always be shorter than the Thetis "RF Delay" setting.
+// Otherwise RF reaches the driver amplifier before it is keyed (hot switching, and low power to the tuner).
+#define DRIVER_KEY_DELAY_MS 10
+#define FINAL_RELEASE_DELAY_MS 10
+
 int main()
 {
 	static uint8_t current_tx_fcode = 0;
@@ -30,10 +39,15 @@ int main()
 	bool is_rx;
 	bool change_band;
 	uint8_t i;
+	static absolute_time_t tr_change_time;  // Time of the last T/R change on EXTTR
+	static bool final_amp_on = false;		// Current state of the final amplifier output (Out5)
+	bool final_amp_request;					// Final amplifier state requested by the amplifier control logic
+	int64_t ms_since_tr_change;				// Time elapsed since the last T/R change
 
 	stdio_init_all();
 	configure_pins(false, true);
 	configure_led_flasher();
+	tr_change_time = get_absolute_time();
 
 	while (1)
 	{				 // Wait for something to happen
@@ -48,6 +62,7 @@ int main()
 		{
 			current_is_rx = is_rx;
 			change_band = true;
+			tr_change_time = get_absolute_time(); // Start the sequencer timer
 		}
 		// Amplifier control on J6 Out5 (GPIO10_Out5)
 		// Out5 HIGH = amplifier active (TX only, not during tuning)
@@ -55,21 +70,35 @@ int main()
 		if (Registers[REG_ANTENNA_TUNER] != 0)
 		{
 			tuning_done = true;		  // Mark tuning as active
-			gpio_put(GPIO10_Out5, 0); // Bypass amplifier during tuning
+			final_amp_request = 0; // Bypass amplifier during tuning
 		}
 		else if (tuning_done && is_rx)
 		{
 			tuning_done = false;	  // Reset only when RX confirmed after tuning
-			gpio_put(GPIO10_Out5, 0); // Keep bypassed until RX confirmed
+			final_amp_request = 0; // Keep bypassed until RX confirmed
 		}
 		else if (is_rx || tuning_done)
 		{
-			gpio_put(GPIO10_Out5, 0); // Bypass on RX or post-tuning TX
+			final_amp_request = 0; // Bypass on RX or post-tuning TX
 		}
 		else
 		{
-			gpio_put(GPIO10_Out5, 1); // TX normal - activate amplifier
+			final_amp_request = 1; // TX normal - activate amplifier
 		}
+		// Amplifier T/R sequencer - final amplifier on J6 Out5, driver amplifier on J6 Out7
+		ms_since_tr_change = absolute_time_diff_us(tr_change_time, get_absolute_time()) / 1000;
+		if (!is_rx)
+		{
+			final_amp_on = final_amp_request;								  // Key-down: final amplifier first, no delay
+			gpio_put(GPIO09_Out7, ms_since_tr_change >= DRIVER_KEY_DELAY_MS); // Driver keyed after delay, also during tuning
+		}
+		else
+		{
+			gpio_put(GPIO09_Out7, 0); // Key-up: driver released first, no delay
+			if (ms_since_tr_change >= FINAL_RELEASE_DELAY_MS)
+				final_amp_on = false; // Final amplifier released after delay
+		}
+		gpio_put(GPIO10_Out5, final_amp_on);
 		// RF Input mode control via J8 In5 (GPIO06_In5)
 		// In5 LOW  = Mode 0 : Normal HL2 Rx input, Pure Signal at J10 mixed with Rx
 		// In5 HIGH = Mode 2 : ALT RX on J9 for Rx, Pure Signal at J10 for Tx
