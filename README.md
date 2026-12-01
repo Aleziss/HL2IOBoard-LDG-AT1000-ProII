@@ -266,7 +266,7 @@ Measurements are taken on **J4**: it is driven by the same GPIOs as J6 (same tim
 
 <p align="center">
   <img src="./assets/20261130_160231_tx_rx.jpg" width="640"><br>
-  <em>TX → RX: driver amplifier unkeyed (blue) → final amplifier un keyed (yellow) 10ms after</em>
+  <em>TX → RX: driver amplifier unkeyed (blue) → final amplifier unkeyed (yellow) 10ms after</em>
 </p>
 
 
