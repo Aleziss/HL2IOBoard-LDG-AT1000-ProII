@@ -1,8 +1,8 @@
 # HL2IOBoard-LDG-AT1000-ProII
 
-LDG AT-1000 Pro II antenna tuner support for Hermes Lite 2 IO Board
+LDG AT-1000 Pro II and Icom AH-4 compatible antenna tuner support for Hermes Lite 2 IO Board
 
-> ⚠️ **Breaking change in v1.5:** Out7 is now used for the driver amplifier sequencer. If you used the optional J4 pin 7 → J8 pin 5 wire to control ALT RX from Thetis, **remove it** and use the physical switch on J8 In5 instead.
+> ⚠️ **Updating from v1.4 or earlier:** since v1.5, Out7 is used for the driver amplifier sequencer. If you used the optional J4 pin 7 → J8 pin 5 wire to control ALT RX from Thetis, **remove it** and use the physical switch on J8 In5 instead. No wiring change between v1.5 and v1.6.
 
 ## Table of Contents
 
@@ -38,14 +38,20 @@ LDG AT-1000 Pro II antenna tuner support for Hermes Lite 2 IO Board
 
 This firmware adds support for the **LDG AT-1000 Pro II** automatic antenna tuner to the [Hermes Lite 2 IO Board](https://github.com/jimahlstrom/HL2IOBoard) designed by Jim Ahlstrom, N2ADR.
 It enables control between the Hermes Lite 2 and the tuner radio port for automated tuning cycles.
+Since v1.6, the same firmware uses the timing of a real Icom radio, so it is designed to work with both the LDG and the Icom AH-4 (AH-4 not tested yet, see [How It Works](#how-it-works)).
 
 **Key Features:**
 
-* **LDG Integration:** Control of the LDG AT-1000 Pro II via a modified Icom AH-4 protocol (Requires tuner firmware V1.7).
+* **LDG Integration:** Control of the LDG AT-1000 Pro II via the Icom AH-4 protocol, with the same timing as an Icom radio (Requires tuner firmware V1.7).
 
-  * There are good chance that this code will also work with AT-100, 200 and 600 Pro II
-  * Reports that AT-100 Pro II is working with this code
-  * Reports that N7DDC ATU-100 is working with this code
+  * Designed to work with any tuner made for the Icom AH-4 radio interface: since v1.6, the firmware uses the same START/KEY timing as an Icom radio (measured on an IC-7300)
+  * Reported working:
+    * LDG AT-1000 Pro II (tested by VA2CST)
+    * LDG AT-100 Pro II (user report)
+    * N7DDC ATU-100 (user report)
+  * Not tested yet: Icom AH-4, LDG AT-200 Pro II and AT-600 Pro II
+  * Check the power range required by your tuner, and the START/KEY pull-ups (see [Wiring](#wiring-tuner-and-amplifier))
+* **Icom AH-4 (v1.6):** Same firmware, no setting to change. Designed from the AH-4 documentation and IC-7300 measurements, **not tested yet with a real AH-4**.
 * **Amplifier Control:** Integrated interlock logic on J6 Out5 to protect both the tuner and the amplifier during tuning.
 * **Amplifier Sequencer (v1.5):** Keys the final amplifier (J6 Out5) before the driver amplifier (J6 Out7) on TX, and releases them in reverse order on RX.
 * **Band Voltage:** Supports Yaesu FT-817 analog band voltage on J4 Out8.
@@ -58,7 +64,21 @@ Only `main.c` and `icom_ah4.c` have been modified.
 
 ## Updates
 
-### 🆕 (November 30th 2026): v1.5 Amplifier Sequencer
+### 🆕 (December 3rd 2026): v1.6 One tuner sequence for the LDG and the Icom AH-4
+
+* `icom_ah4.c` rewritten with the timing measured on an Icom IC-7300 driving the LDG AT-1000 Pro II
+
+  * START is held for a fixed **560 ms** (was 600 ms), then released; RF is requested as soon as the tuner pulls KEY low
+  * the LDG pulls KEY low just after START is released, an AH-4 already pulled it low during START: both are handled by the same code, without detection
+* safety timeout raised from 20 s to **30 s** (a failed LDG tune was measured at about 21.5 s)
+* new error code **0xFC**: tuning failed, error pulse received from an AH-4 (the LDG never sends it)
+* bypass command (value 2, 70 ms START pulse) restored from the N2ADR code (Thetis does not send it today)
+* only the values Thetis accepts are written to the tuner register (0, 1, 0xEE, 0xF0 and higher), see [Error Codes](#error-codes)
+* wiring table: corrected GPIO names for Out7 (`GPIO09_Out7`) and Out8 (`GPIO08_Out8`)
+* tested with the LDG AT-1000 Pro II, Thetis v2.10.3.14 by MI0BOT and the [modified Thetis](#thetis-modifications), amplifier sequencer included
+* `main.c`: comments only, no code change
+
+### (November 30th 2026): v1.5 Amplifier Sequencer
 
 > ⚠️ **Breaking change:** Out7 is no longer available for ALT RX control from Thetis. See the warning at the top of this page.
 
@@ -107,8 +127,8 @@ You can [view table information](#bcd-output-logic-table).
 
 ## Important Notes
 
-* The LDG AT-1000 Pro II timing behavior differs from the standard Icom AH-4 protocol
-* Tested with Thetis v2.10.3.12, .13 and .14 for Hermes Lite 2 by MI0BOT (Reid), known issues documented below
+* The LDG AT-1000 Pro II pulls KEY low only after START is released, like with a real Icom radio (the AH-4 pulls it low earlier, during START). Since v1.6, the firmware follows the Icom radio timing, which works with both
+* Tested with Thetis v2.10.3.12, .13 and .14 for Hermes Lite 2 by MI0BOT (Reid), known issues documented below (v1.6 tested with v2.10.3.14 and the modified Thetis)
 * The HL2 alone (5W max) won't provide enough power for the LDG AT-1000 PRO II
 * An external amplifier is required for the AT-1000 PRO II, 10-25 watts for effective tuning
 * AT-1000 PRO II with firmware V1.8 has disabled the METER and RADIO interface ports for safety reasons
@@ -128,7 +148,7 @@ so this code won't work with your tuner if it uses that version.
 |**START (Tuner)**|J6 pin 6 (GPIO22_Out6)|Start line to LDG (low-side switch)|
 |**KEY (Tuner)**|J8 pin 2 (GPIO18_In2)|Key line from LDG (4.7K pull-up to P3)|
 |**Final Amplifier KEY**|J6 pin 5 (GPIO10_Out5)|Final amplifier interlock and sequencer (Out5)|
-|**Driver Amplifier KEY**|J6 pin 7 (GPIO15_Out7)|Driver amplifier sequencer (Out7), optional|
+|**Driver Amplifier KEY**|J6 pin 7 (GPIO09_Out7)|Driver amplifier sequencer (Out7), optional|
 |**GND**|G1, G2 or G3|Shared Ground|
 
 ⚠️ **WARNING: Inductive loads on J6 Out5 and Out7**
@@ -139,20 +159,31 @@ See [IO Board documentation](https://github.com/jimahlstrom/HL2IOBoard#design-of
 
 ⚠️ **WARNING: DO NOT connect START to J4 pin 6** — as per the original code instructed,
 J4 is an active 5V output that will block the LDG tuner. Use J6 pin 6 (low-side switch) only.
+J4 is 0V at rest, which an Icom tuner sees as START active: the LDG behaves as if its TUNE button were held down. This also applies to the Icom AH-4.
+
+**Icom AH-4 (not tested):** an Icom radio pulls START to ground to assert it; the line is pulled up at rest (inside the radio according to the K9EQ document). J6 pin 6 only switches to ground and has no pull-up: an external pull-up on START may be needed for the AH-4. Check the START line level before connecting.
 
 ⚠️ **WARNING: DO NOT power the LDG tuner from the IO Board 12V switched line** — use an
 external 12V power supply only.
 
 ## How It Works
 
-The LDG AT-1000 Pro II behaves differently from the standard Icom AH-4 protocol:
+Since v1.6, the Pico uses the same timing as a real Icom radio (measured on an IC-7300 driving the LDG AT-1000 Pro II):
 
 1. Thetis sends tune request via CTRL+TUN
-2. Pico asserts START high for 600ms then releases
-3. LDG pulls KEY low **after** START is released (unlike AH-4 which pulls KEY low while START is high)
-4. Pico requests RF from Thetis (0xEE) - requires 10-25 watts
-5. LDG tunes the antenna and pulls KEY high when complete
-6. Pico stops RF transmission
+2. Pico checks that KEY is high (0xFA if not)
+3. Pico asserts START for a fixed 560ms then releases it
+4. The tuner pulls KEY low to ask for RF:
+   * LDG: about 10 ms **after** START is released
+   * Icom AH-4: already **during** START, so KEY is low as soon as START is released
+5. Pico requests RF from Thetis (0xEE) - LDG: 10-25 watts, AH-4: 5-15 watts, common range: 10-15 watts
+6. The tuner tunes the antenna and pulls KEY high when complete
+7. Pico stops RF transmission, then checks for 60 ms if an AH-4 sends its error pulse (0xFC)
+
+The N2ADR original code waits for KEY **while** START is still active, as the text of the AH-4 documentation describes. The LDG never pulls KEY low during START, which is why the original code does not work with it.
+
+> [!NOTE]
+> The Icom AH-4 support is designed from the [AH-4 documentation by K9EQ](https://hamoperator.com/HF/AH-4_Design_and_Operation.pdf) and from the IC-7300 measurements, but it has **not been tested with a real AH-4**. Reports are welcome.
 
 ## Important Behavior Notes
 
@@ -163,6 +194,9 @@ The IO Board cannot distinguish between a successful tune and a failed tune - in
 KEY returns high and the IO Board stops RF transmission (returns 0x00).
 If tuning fails (insufficient RF, antenna too far out of range, etc.), the LDG will simply
 abort and return to its previous state without any error indication to the IO Board.
+Only the LDG front panel LEDs show the failure. A failed tune was measured at about 21.5 s.
+
+The Icom AH-4 sends an error pulse on KEY when tuning fails: the firmware reports it as 0xFC.
 
 ## Amplifier Control
 
@@ -234,14 +268,12 @@ No amplifier needs to be connected to the HL2 EXTTR RCA jack.
 * **Driver amplifier (Out7):** active, it provides the 10-25 W required by the LDG (the HL2 alone gives about 5 W).
 * T1 has no effect on tuning: the HL2 RF only arrives after Thetis RF Delay, so the driver is already keyed. The LDG waits about 1.2 s for RF after pulling KEY low.
 * If T1 were longer than RF Delay, the RF would reach a driver not yet keyed and the LDG would only receive the ~5 W of the HL2.
-* The LDG START/KEY logic (`icom_ah4.c`) is unchanged.
+* The sequencer does not change the tuner START/KEY logic (`icom_ah4.c`).
 
 ### Recommended Thetis Settings
 
 * **Setup → General → Options → HL2 Options:** leave **Pin Control unchecked**. When Pin Control is checked, Thetis writes directly to Out1-Out8. The firmware takes control back within 1 ms, but it is better to avoid the conflict with the sequencer, the BCD decoder and the LDG START line.
 * **Setup → General → Options → Options-1:** set **RF Delay** according to your final amplifier relay time, and always longer than T1 (10 ms).
-
-![](./assets/hl2_options_pin_control_off.png)
 
 ### Measurements (VA2CST example)
 
@@ -340,9 +372,15 @@ Set value of "Use Fixed Drive" to achieve 10-25 watts output with CTRL+TUN for r
 |Code|Description|
 |-|-|
 |0x00|Success|
-|0xFA|KEY not high at start - check wiring and pull-up resistor|
+|0xFA|KEY not high at start - check wiring and pull-up resistor, or a tune was started from the LDG front panel|
 |0xFB|Timeout - KEY never went low after START released|
-|0xFD|Safety timeout - tuning exceeded 20 seconds|
+|0xFC|Tuning failed - error pulse received from the AH-4 (never sent by the LDG)|
+|0xFD|Safety timeout - tuning exceeded 30 seconds|
+
+* Thetis only accepts 0, 1, 0xEE and 0xF0 and higher in the tuner register. Any other value makes Thetis cancel the tune, so the firmware never writes progress values.
+* Thetis shows error codes as "I/O Board: Auto Tune Fault Code 0x..".
+* Thetis has its own tuning timeout (about 20 s in v2.10.3.15 and in the modified Thetis, about 8 s in v2.10.3.14 and earlier): Thetis usually stops a failed LDG tune before the firmware 30 s timeout.
+* Thetis has no tuner bypass command: the bypass command (value 2) is in the firmware but is not used by Thetis today.
 
 ## Example Setup (VA2CST)
 
@@ -501,7 +539,7 @@ This table shows the state of **Out 1-4** (available on both J4 & J6) for each b
 |**BCD Data B**|J4/J6 pin 3 (GPIO20_Out3)|Yaesu BCD Bit 1|
 |**BCD Data C**|J4/J6 pin 2 (GPIO19_Out2)|Yaesu BCD Bit 2|
 |**BCD Data D**|J4/J6 pin 1 (GPIO16_Out1)|Yaesu BCD Bit 3 (MSB)|
-|**Band Voltage**|J4 pin 8 (GPIO26_Out8)|Yaesu FT-817 Analog Band Volts|
+|**Band Voltage**|J4 pin 8 (GPIO08_Out8)|Yaesu FT-817 Analog Band Volts|
 |**GND**|G1, G2 or G3|Shared Ground|
 
 ### Pin Mapping Reference
@@ -605,6 +643,7 @@ Since v1.5, Out7 is used by the driver amplifier sequencer. Controlling the RF i
 * Original IO Board firmware by Jim Ahlstrom N2ADR - https://github.com/jimahlstrom/HL2IOBoard
 * Thetis for Hermes Lite 2 by Reid Campbell MI0BOT - https://github.com/mi0bot/OpenHPSDR-Thetis
 * LDG AT-1000 Pro II with amp control, amplifier sequencer, BCD band decoder and ALT RX code modifications by Claude Perreault VA2CST - 2026
+* Icom AH-4 protocol details from "AH-4 Design and Operation" by Christopher M. "Chris" Petersen, K9EQ
 
 ## License
 

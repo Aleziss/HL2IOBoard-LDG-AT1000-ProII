@@ -8,10 +8,12 @@
 //	 BCD band decoding logic inspired by Dalton Williams (W5EIM) is used with original N2ADR logic control.
 //	 Changes: Added RF Input mode control via J8 In5 (GPIO06_In5) for ALT RX (J9) and Pure Signal (J10)
 //	 Changes: Added amplifier T/R sequencer - final amplifier on J6 Out5, driver amplifier on J6 Out7
+//	 Changes: Tuner control works with both the Icom AH-4 and the LDG AT-1000 Pro II (see icom_ah4.c)
 //
-// This firmware outputs the FT817 band voltage on J4 out8, controls the LDG AT-1000 Pro II
-// antenna tuner via modified Icom AH-4 protocol, controls an external amplifier on J6 Out5,
-// BCD band data on J4/6 Out1-4 and ALT RX/PURE SIGNAL control for 2nd receive antenna.
+// This firmware outputs the FT817 band voltage on J4 out8, controls an Icom AH-4 compatible
+// antenna tuner (Icom AH-4 or LDG AT-1000 Pro II) on J6 Out6 / J8 In2, sequences a final
+// amplifier on J6 Out5 and a driver amplifier on J6 Out7, outputs BCD band data on J4/6 Out1-4
+// and provides ALT RX/PURE SIGNAL control for 2nd receive antenna.
 
 #include "../hl2ioboard.h"
 #include "../i2c_registers.h"
@@ -52,7 +54,7 @@ int main()
 	while (1)
 	{				 // Wait for something to happen
 		sleep_ms(1); // This sets the polling frequency.
-		// Control the LDG AT-1000 Pro II antenna tuner.
+		// Control the antenna tuner (Icom AH-4 or LDG AT-1000 Pro II) - see icom_ah4.c.
 		// START line is on J6 pin 6 and the KEY line is on J8 pin 2 with 4.7K pull-up to 5V (P3)
 		IcomAh4(GPIO22_Out6, GPIO18_In2);
 		// Poll for a changed Tx band, Rx band and T/R change
