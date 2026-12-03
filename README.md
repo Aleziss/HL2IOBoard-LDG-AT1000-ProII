@@ -1,4 +1,4 @@
-# HL2IOBoard-LDG-AT1000-ProII
+# HL2IOBoard-LDG-AT1000-ProII v1.6
 
 LDG AT-1000 Pro II and Icom AH-4 compatible antenna tuner support for Hermes Lite 2 IO Board
 
