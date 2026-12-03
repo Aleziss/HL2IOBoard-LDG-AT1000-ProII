@@ -1,6 +1,6 @@
-# HL2IOBoard-LDG-AT1000-ProII v1.6
+# HL2IOBoard-LDG-AT1000-ProII
 
-LDG AT-1000 Pro II and Icom AH-4 compatible antenna tuner support for Hermes Lite 2 IO Board
+LDG AT-1000 Pro II and Icom AH-4 compatible antenna tuner support for Hermes Lite 2 IO Board v1.6.
 
 > ⚠️ **Updating from v1.4 or earlier:** since v1.5, Out7 is used for the driver amplifier sequencer. If you used the optional J4 pin 7 → J8 pin 5 wire to control ALT RX from Thetis, **remove it** and use the physical switch on J8 In5 instead. No wiring change between v1.5 and v1.6.
 
