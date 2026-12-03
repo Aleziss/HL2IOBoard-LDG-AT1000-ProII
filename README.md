@@ -12,6 +12,7 @@ LDG AT-1000 Pro II and Icom AH-4 compatible antenna tuner support for Hermes Lit
   * [Important Notes](#important-notes)
   * [Hardware Requirements](#hardware-requirements)
   * [Wiring](#wiring-tuner-and-amplifier)
+  * [Wiring Example (VA2CST)](#io-board-wiring-example-va2cst)
   * [How It Works](#how-it-works)
   * [Amplifier Control](#amplifier-control)
   * [Amplifier Safety - TX Timing](#amplifier-safety---tx-timing)
@@ -77,6 +78,7 @@ Only `main.c` and `icom_ah4.c` have been modified.
 * wiring table: corrected GPIO names for Out7 (`GPIO09_Out7`) and Out8 (`GPIO08_Out8`)
 * tested with the LDG AT-1000 Pro II, Thetis v2.10.3.14 by MI0BOT and the [modified Thetis](#thetis-modifications), amplifier sequencer included
 * `main.c`: comments only, no code change
+* documentation: new step-by-step [wiring example with Dupont jumpers](#method-a---dupont-jumpers-no-soldered-wire) (no wire soldered under the PCB). Same pins and same signals as v1.5, the soldered method is still documented
 
 ### (November 30th 2026): v1.5 Amplifier Sequencer
 
@@ -138,7 +140,7 @@ so this code won't work with your tuner if it uses that version.
 
 * Hermes Lite 2 with IO Board
 * LDG AT-1000 Pro II (firmware V1.7 or compatible)
-* Wire to solder from J8 pin 2 to P3 pull-up (4.7k 5V)
+* Pull-up for the KEY line: P3 (4.7k to 5V) connected to J8 pin 2, with Dupont jumpers or a soldered wire (see [Wiring Example](#io-board-wiring-example-va2cst))
 * External 12V power supply for the LDG (DO NOT use IO Board 12V switched line)
 
 ## Wiring Tuner and Amplifier
@@ -405,15 +407,121 @@ protecting both the LDG tuner and the final amplifier from high SWR or over powe
 
 ### IO board wiring example (VA2CST)
 
+Two methods are shown below. They use **the same pins and the same signals**, only the way the KEY pull-up is wired changes:
+
+* **Method A - Dupont jumpers:** pin headers and Dupont jumpers only, no wire soldered under the PCB (v1.6 documentation)
+* **Method B - soldered wire:** the original method, with a short wire soldered from P3 to J8 pin 2
+
+These are examples of one station: the wire colors and the DB9 pin order are a choice, not a requirement.
+
+#### Method A - Dupont jumpers (no soldered wire)
+
+The P3 pull-up is a single pad, but the KEY line needs it on two pins: J8 pin 2 (input to the Pico) and J7 pin 2 (DB9, from the tuner).
+The perfboard mounting header J2 and its test points are used to distribute it. According to the [N2ADR schematic](https://github.com/jimahlstrom/HL2IOBoard/tree/main/KiCad):
+
+* **T2 is connected to J2 pin 1** and **T6 is connected to J2 pin 2**
+* these are prototyping pads only: they are not connected to anything else on the IO Board
+
+<p align="center">
+  <img src="./assets/00-j2-t6-t2.png" width="480"><br>
+  <em>N2ADR schematic: J2 perfboard header, T2 = J2 pin 1, T6 = J2 pin 2</em>
+</p>
+
+A Y Dupont jumper (two jumpers joined with heat shrink tubing) brings P3 to T2 and T6.
+J2 pin 1 and J2 pin 2 then both carry the pull-up, and each one feeds one end of the KEY line:
+
+```
++5V ─ R30 4.7k ─ P3 ──Y──┬── T6 = J2 pin 2 ──► J7 pin 2 (DB9 pin 2) ──► KEY from the tuner
+                         └── T2 = J2 pin 1 ──► J8 pin 2 (In2 / GPIO18) ──► Pico
+```
+
+Everything on this drawing is **one single electrical node: the KEY line** with its 4.7k pull-up.
+J2 pin 1 and J2 pin 2 are interchangeable: in the final assembly picture (10), the two yellow wires are swapped compared to the table, and it works the same.
+
+> [!NOTE]
+> The pads of the IO Board are small: inserting pin headers into P3, T2, T6, J2 and G1 is a very tight fit, but it works.
+> Check the continuity with an ohmmeter after assembly: P3, T2, T6, J2 pins 1-2, J8 pin 2 and J7 pin 2 must all be connected together.
+
+|Step|Wire|From|To|Signal|
+|-|-|-|-|-|
+|1|Black|G1 (GND)|J7 pin 5 (DB9 pin 5)|Shared ground for tuner and amplifiers|
+|2|Red/brown Y|P3 (4.7k pull-up to 5V)|T2 **and** T6|Distributes the KEY pull-up|
+|3|Yellow|J2 pin 1 (= T2)|J8 pin 2 (In2 / GPIO18)|KEY to the Pico input|
+|4|Yellow|J2 pin 2 (= T6)|J7 pin 2 (DB9 pin 2)|KEY from the tuner|
+|5|Blue|J6 pin 6 (Out6)|J7 pin 3 (DB9 pin 3)|START to the tuner|
+|6|Orange|J6 pin 7 (Out7)|J7 pin 4 (DB9 pin 4)|Driver amplifier KEY (v1.5)|
+|7|Green|J6 pin 5 (Out5)|J7 pin 7 (DB9 pin 7)|Final amplifier KEY|
+
+**Step by step, one wire at a time:**
+
+<p align="center">
+  <img src="./assets/1-20261203_141230.jpg" width="640"><br>
+  <em>1. IO Board with pin headers installed, and the Dupont jumpers ready (Y red/brown, two yellow, blue, orange, green)</em>
+</p>
+
+<p align="center">
+  <img src="./assets/2-20261203_141302.jpg" width="640"><br>
+  <em>2. Step 1 - Black: G1 (GND) → J7 pin 5 (DB9)</em>
+</p>
+
+<p align="center">
+  <img src="./assets/3-20261203_141341.jpg" width="640"><br>
+  <em>3. Step 2 - Red/brown Y: P3 → T2 and T6</em>
+</p>
+
+<p align="center">
+  <img src="./assets/4-20261203_141518.jpg" width="640"><br>
+  <em>4. Step 3 - Yellow: J2 pin 1 → J8 pin 2 (KEY to the Pico)</em>
+</p>
+
+<p align="center">
+  <img src="./assets/5-20261203_141659.jpg" width="640"><br>
+  <em>5. Step 4 - Yellow: J2 pin 2 → J7 pin 2 (KEY from the tuner, DB9)</em>
+</p>
+
+<p align="center">
+  <img src="./assets/6-20261203_142040.jpg" width="640"><br>
+  <em>6. Step 5 - Blue: J6 pin 6 → J7 pin 3 (START to the tuner)</em>
+</p>
+
+<p align="center">
+  <img src="./assets/7-20261203_142244.jpg" width="640"><br>
+  <em>7. Step 6 - Orange: J6 pin 7 → J7 pin 4 (driver amplifier KEY)</em>
+</p>
+
+<p align="center">
+  <img src="./assets/8-20261203_142407.jpg" width="640"><br>
+  <em>8. Step 7 - Green: J6 pin 5 → J7 pin 7 (final amplifier KEY)</em>
+</p>
+
+<p align="center">
+  <img src="./assets/9-20261203_142916.jpg" width="640"><br>
+  <em>9. All wires in place</em>
+</p>
+
+<p align="center">
+  <img src="./assets/10-20261203_143250.jpg" width="640"><br>
+  <em>10. IO Board installed in the HL2 enclosure (the two yellow wires on J2 are swapped here, see the note above: no difference)</em>
+</p>
+
+<p align="center">
+  <img src="./assets/11-20261203_143443.jpg" width="480"><br>
+  <em>11. Final assembly: DB9 connector on the front panel</em>
+</p>
+
+#### Method B - soldered wire (original)
+
 ![](./assets/20261130_162309s.jpg)
 
-Using 2.54mm male and female pin headers,
+Using 2.54mm male and female pin headers, with a short wire soldered from P3 to J8 pin 2 (see [Pull-Up resistor connection](#pull-up-resistor-connection)):
 
 * Yellow wire - J8 pin 2 (KEY line) with pull up resistor to 4.7k 5V (P3) → J7 pin 2 (DB9)
 * Blue wire - J6 pin 6 (START line) → J7 pin 3 (DB9)
 * Green wire - J6 pin 5 (final amplifier KEY) → J7 pin 7 (DB9)
 * Black wire - G1 (GND) → J7 pin 5 (DB9), GND shared for tuner and amplifiers on DB9 connector
 * Orange wire - J6 pin 7 (driver amplifier KEY) → J7 pin 4 (DB9) - added in v1.5
+
+#### DB9 pin order (both methods)
 
 For J7 (DB9) you can chose whatever pin number order you like for your project.
 On my end, I kept the RS232 pins numbers (even though it is NOT a serial communication port) being:
@@ -434,6 +542,8 @@ Pin numbers do not follow the keying order (pin 7 is keyed before pin 4): pins a
 
 **Note:** The IO Board already has 4.7K ohm pull-up resistors on P3 and P4 (to +5V).
 Simply connect P3 or P4 to J8 pin 2 with a short wire instead of adding an external resistor.
+The pictures below show the soldered wire of [Method B](#method-b---soldered-wire-original). For a version without soldering, see [Method A](#method-a---dupont-jumpers-no-soldered-wire).
+If you also use the [RF Input Mode Switch](#rf-input-mode-switch), P4 is used by the switch: keep P3 for the KEY line.
 
 ![](./assets/P3_PU_J8_2.png)
 
