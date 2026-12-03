@@ -506,7 +506,7 @@ J2 pin 1 and J2 pin 2 are interchangeable: in the final assembly picture (10), t
 
 <p align="center">
   <img src="./assets/11-20261203_143443.jpg" width="480"><br>
-  <em>11. Final assembly: DB9 connector on the front panel</em>
+  <em>11. Final assembly: DB9 connector on the back panel</em>
 </p>
 
 #### Method B - soldered wire (original)
