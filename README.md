@@ -1,8 +1,8 @@
 # HL2IOBoard-LDG-AT1000-ProII
 
-LDG AT-1000 Pro II and Icom AH-4 compatible antenna tuner support for Hermes Lite 2 IO Board v1.6.
+LDG AT-1000 Pro II and Icom AH-4 compatible antenna tuner support for Hermes Lite 2 IO Board v1.6.1.
 
-> ⚠️ **Updating from v1.4 or earlier:** since v1.5, Out7 is used for the driver amplifier sequencer. If you used the optional J4 pin 7 → J8 pin 5 wire to control ALT RX from Thetis, **remove it** and use the physical switch on J8 In5 instead. No wiring change between v1.5 and v1.6.
+> ⚠️ **Updating from v1.4 or earlier:** since v1.5, Out7 is used for the driver amplifier sequencer. If you used the optional J4 pin 7 → J8 pin 5 wire to control ALT RX from Thetis, **remove it** and use the physical switch on J8 In5 instead. No wiring change between v1.5 and v1.6.1.
 
 > [!TIP]
 > Sections marked **▶** are collapsed: click to open them. Everything you need to wire and use the firmware safely stays visible.
@@ -44,6 +44,8 @@ Since v1.6, it uses the START/KEY timing of a real Icom radio (measured on an IC
 Based on the original `n2adr_basic` firmware by Jim Ahlstrom N2ADR. BCD band decoding logic inspired by Dalton Williams (W5EIM). Only `main.c` and `icom_ah4.c` have been modified.
 
 ## What's New
+
+**v1.6.1 (December 14th 2026):** the final amplifier now stays bypassed when tuning is started with the TUNE button on the tuner front panel, and both amplifiers stay released while the Pico is powered by USB with the HL2 off (firmware upload).
 
 **v1.6 (December 3rd 2026):** one tuner sequence for the LDG and the Icom AH-4 (START held 560 ms, then RF as soon as the tuner pulls KEY low), 30 s safety timeout, new error code 0xFC, step-by-step wiring guide with Dupont jumpers.
 **Documentation (December 4th 2026):** Thetis v2.10.3.15 and the modified Thetis v2.10.3.15 added to [Which Thetis version to use](#which-thetis-version-to-use), README reorganized.
@@ -249,6 +251,9 @@ A [video demonstration](https://youtu.be/ttHCVzRcAcU) of the system is on YouTub
 3. Copy `main.uf2` from this repository (or from the [latest release](https://github.com/Aleziss/HL2IOBoard-LDG-AT1000-ProII/releases/latest)) to the Pico drive
 4. The drive disappears after a few seconds: the Pico restarted with the new firmware. Disconnect USB and power on the HL2
 
+> [!WARNING]
+> With firmware **v1.6 and earlier**, both amplifier outputs are keyed while the Pico is powered by USB with the HL2 off. Put your amplifiers in standby (or turn them off) before connecting the USB cable to update from these versions. Since v1.6.1, both amplifiers stay released until the HL2 is powered.
+
 <details>
 <summary><b>▶ Compile from source</b></summary>
 
@@ -375,7 +380,7 @@ The Pico reads the HL2 EXTTR signal and keys the amplifiers itself:
 |-|-|-|
 |RX → TX (MOX, TUN)|keyed first|keyed 10 ms later (T1)|
 |TX → RX|released 10 ms later (T2)|released first|
-|Automatic tuning (CTRL+TUN)|**bypassed** until the HL2 returns to RX|keyed: it gives the tuning power (10-25 W for the LDG)|
+|Automatic tuning (CTRL+TUN, or TUNE button on the tuner)|**bypassed** until the HL2 returns to RX|keyed: it gives the tuning power (10-25 W for the LDG)|
 
 > [!WARNING]
 > **T1 (10 ms) must always be shorter than Thetis RF Delay.** RF Delay must also be longer than the relay time of your final amplifier. T1 = 10 ms with a RF Delay of 30 ms respects this rule.
