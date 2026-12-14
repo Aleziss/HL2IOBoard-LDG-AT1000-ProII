@@ -2,6 +2,14 @@
 
 All versions of the HL2IOBoard-LDG-AT1000-ProII firmware, newest first. Back to the [README](README.md).
 
+## (December 14th 2026): v1.6.1 Amplifier protection fixes
+
+* **Final amplifier keyed during a tune started from the tuner front panel (fixed):** with the TUNE button on the LDG and the modified Thetis, the final amplifier (Out5) was keyed during tuning, because the tuner register stays 0 when the tune is not started by CTRL+TUN. The firmware now also bypasses the final amplifier while the tuner pulls KEY (J8 In2) low. The driver amplifier (Out7) is still keyed and gives the tuning power
+* **Both amplifiers keyed during a firmware upload (fixed):** with the HL2 off and the Pico powered by USB, EXTTR reads low, which looked like TX and keyed both amplifiers. The firmware now stays in RX until the HL2 is powered (EXTTR seen high once)
+* KEY low and EXTTR are only trusted after they were seen high once, so a floating input (no tuner, no pull-up) can never block the final amplifier
+* only `main.c` was modified, `icom_ah4.c` is unchanged from v1.6
+* tested with the LDG AT-1000 Pro II, the modified Thetis v2.10.3.15, the driver and the final amplifier: firmware upload, MOX, CTRL+TUN and the LDG TUNE button
+
 ## (December 4th 2026): documentation only
 
 * [Thetis Power Settings](README.md#thetis-settings) updated: CTRL+TUN uses the "Use Fixed Drive" value in v2.10.3.15 too, even with "Use Tune Slider" selected
