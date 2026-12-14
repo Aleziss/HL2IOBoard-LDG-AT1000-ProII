@@ -68,6 +68,7 @@ No amplifier needs to be connected to the HL2 EXTTR RCA jack.
 * T1 has no effect on tuning: the HL2 RF only arrives after Thetis RF Delay, so the driver is already keyed. The LDG waits about 1.2 s for RF after pulling KEY low.
 * If T1 were longer than RF Delay, the RF would reach a driver not yet keyed and the LDG would only receive the ~5 W of the HL2.
 * The sequencer does not change the tuner START/KEY logic (`icom_ah4.c`).
+* Since v1.6.1, the final amplifier is also bypassed when tuning is started with the TUNE button on the tuner front panel: the Pico sees the tuner pull KEY low before Thetis keys the RF.
 
 ## Recommended Thetis Settings
 
