@@ -9,6 +9,8 @@
 //	 Changes: Added RF Input mode control via J8 In5 (GPIO06_In5) for ALT RX (J9) and Pure Signal (J10)
 //	 Changes: Added amplifier T/R sequencer - final amplifier on J6 Out5, driver amplifier on J6 Out7
 //	 Changes: Tuner control works with both the Icom AH-4 and the LDG AT-1000 Pro II (see icom_ah4.c)
+//	 Changes: Final amplifier also bypassed when tuning is started from the tuner front panel (v1.6.1)
+//	 Changes: Both amplifiers stay released until the HL2 is powered (USB firmware upload) (v1.6.1)
 //
 // This firmware outputs the FT817 band voltage on J4 out8, controls an Icom AH-4 compatible
 // antenna tuner (Icom AH-4 or LDG AT-1000 Pro II) on J6 Out6 / J8 In2, sequences a final
@@ -60,6 +62,14 @@ int main()
 		// Poll for a changed Tx band, Rx band and T/R change
 		change_band = false;
 		is_rx = gpio_get(GPIO13_EXTTR); // true for receive, false for transmit
+		// No amplifier keying before the HL2 is confirmed powered:
+		// with the HL2 off and the Pico powered by USB (firmware upload), EXTTR reads low,
+		// which looks like TX and would key both amplifiers. Stay in RX until EXTTR is seen high once.
+		static bool hl2_seen_rx = false;
+		if (is_rx)
+			hl2_seen_rx = true;
+		if (!hl2_seen_rx)
+			is_rx = true;
 		if (current_is_rx != is_rx)
 		{
 			current_is_rx = is_rx;
@@ -69,7 +79,16 @@ int main()
 		// Amplifier control on J6 Out5 (GPIO10_Out5)
 		// Out5 HIGH = amplifier active (TX only, not during tuning)
 		// Out5 LOW  = amplifier bypassed (RX, during tuning, or until RX confirmed after tuning)
-		if (Registers[REG_ANTENNA_TUNER] != 0)
+		// Tuning started from the tuner front panel (TUNE button):
+		// the tuner pulls KEY (J8 In2) low for the whole tuning cycle, before Thetis keys TUN,
+		// while REG_ANTENNA_TUNER stays 0. KEY low is only trusted after KEY was seen high once,
+		// so a floating In2 (no tuner, no pull-up) can never block the final amplifier.
+		static bool key_seen_high = false;
+		bool key_low = (gpio_get(GPIO18_In2) == 0);
+		if (!key_low)
+			key_seen_high = true;
+		bool tuner_key_active = key_seen_high && key_low;
+		if (Registers[REG_ANTENNA_TUNER] != 0 || tuner_key_active)
 		{
 			tuning_done = true;		  // Mark tuning as active
 			final_amp_request = 0; // Bypass amplifier during tuning
